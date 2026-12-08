@@ -457,7 +457,7 @@ def _converter_ofertas(ofertas_remotas, turmas_permitidas, filtro, periodo_letiv
                 detail="O serviço de turma retornou uma turma com ID inválido",
             ) from exc
 
-        if turma_id not in turmas_permitidas:
+        if turmas_permitidas is not None and turma_id not in turmas_permitidas:
             continue
 
         nome_turma = str(item.get("nome", ""))
@@ -634,17 +634,16 @@ def consultar_turmas_disponiveis(
             detail="O curso do aluno não está autorizado neste período",
         )
 
-    turmas_permitidas = {
-        str(UUID(str(turma_id)))
-        for periodo in periodos_autorizados
-        for turma_id in periodo.turmas_ids
-    }
-
-    if not turmas_permitidas:
-        raise HTTPException(
-            status_code=HTTPStatus.CONFLICT,
-            detail="Este período não possui turmas autorizadas pela coordenação",
-        )
+    # Lista vazia significa sem restrição de turma, como no POST /solicitar.
+    # Nesse caso, todas as ofertas compatíveis com curso/período são elegíveis.
+    if any(not periodo.turmas_ids for periodo in periodos_autorizados):
+        turmas_permitidas = None
+    else:
+        turmas_permitidas = {
+            str(UUID(str(turma_id)))
+            for periodo in periodos_autorizados
+            for turma_id in periodo.turmas_ids
+        }
 
     filtros_turma = _filtros_para_turma(curso_id, periodo_letivo, filtro)
     ofertas_remotas = listar_ofertas(filtros_turma, current_user.token)
