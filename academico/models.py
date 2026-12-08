@@ -124,3 +124,67 @@ class AtividadeComplementar:
     descricao: Mapped[str]
     horas: Mapped[int]
     situacao: Mapped[str] = mapped_column(default='pendente')
+
+
+@mapped_as_dataclass(table_registry)
+class SolicitacaoDocumento:
+    __tablename__ = 'solicitacoes_documentos'
+
+    id: Mapped[UUID] = mapped_column(
+        primary_key=True,
+        default=uuid4,
+        init=False,
+    )
+    protocolo: Mapped[UUID] = mapped_column(
+        unique=True,
+        default=uuid4,
+        init=False,
+    )
+    usuario_id: Mapped[UUID] = mapped_column(index=True)
+    aluno_id: Mapped[UUID] = mapped_column(index=True)
+    tipo_documento: Mapped[str]
+    status: Mapped[str] = mapped_column(default='PENDENTE')
+    observacao: Mapped[str | None] = mapped_column(default=None)
+    arquivo_nome: Mapped[str | None] = mapped_column(default=None)
+    arquivo_caminho: Mapped[str | None] = mapped_column(default=None)
+    arquivo_mime: Mapped[str | None] = mapped_column(default=None)
+    historico: Mapped[list[dict]] = mapped_column(
+        JSON,
+        default_factory=list,
+        server_default='[]',
+    )
+    criado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        init=False,
+        server_default=func.now(),
+    )
+    atualizado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        init=False,
+        server_default=func.now(),
+        onupdate=func.now(),
+    )
+
+
+@mapped_as_dataclass(table_registry)
+class EventoCalendario:
+    __tablename__ = 'eventos_calendario'
+
+    id: Mapped[UUID] = mapped_column(
+        primary_key=True,
+        default=uuid4,
+        init=False,
+    )
+    titulo: Mapped[str]
+    tipo: Mapped[str]
+    data_inicio: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    data_fim: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    periodo_letivo: Mapped[str] = mapped_column(index=True)
+    descricao: Mapped[str | None] = mapped_column(default=None)
+    curso_id: Mapped[UUID | None] = mapped_column(default=None, index=True)
+    publico: Mapped[bool] = mapped_column(default=True)
+    criado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        init=False,
+        server_default=func.now(),
+    )
