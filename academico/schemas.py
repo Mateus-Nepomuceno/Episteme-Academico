@@ -65,16 +65,39 @@ class DisciplinaList(BaseModel):
 
 
 class CursoCreate(BaseModel):
-    codigo: str
-    nome: str
-    tipo_formacao: str
-    modalidade: str
-    nivel_academico: str
-    carga_horaria_total: int
-    campus: str
-    duracao: int | None = None
+    codigo: str | None = None
+    nome: str = Field(min_length=1)
+    tipo_formacao: str = 'Bacharelado'
+    modalidade: str = 'Presencial'
+    nivel_academico: str = 'Graduação'
+    carga_horaria_total: int = Field(default=0, ge=0)
+    campus: str = 'Campus Principal'
+    duracao: int | None = Field(default=None, ge=1)
     documentacao: str | None = None
     ativo: bool = True
+
+    @field_validator('codigo', mode='before')
+    @classmethod
+    def normalizar_codigo(cls, valor: str | None) -> str | None:
+        if valor is None:
+            return None
+        if isinstance(valor, str):
+            limpo = valor.strip()
+            return limpo or None
+        return valor
+
+
+class CursoUpdate(BaseModel):
+    codigo: str | None = Field(default=None, min_length=1)
+    nome: str | None = Field(default=None, min_length=1)
+    tipo_formacao: str | None = None
+    modalidade: str | None = None
+    nivel_academico: str | None = None
+    carga_horaria_total: int | None = Field(default=None, ge=0)
+    campus: str | None = None
+    duracao: int | None = Field(default=None, ge=1)
+    documentacao: str | None = None
+    ativo: bool | None = None
 
 
 class CursoPublic(BaseModel):
@@ -311,3 +334,80 @@ class ItemHistoricoAluno(BaseModel):
 
 class HistoricoAluno(BaseModel):
     disciplinas: list[ItemHistoricoAluno]
+
+
+class ItemCatalogoDocumento(BaseModel):
+    codigo: str
+    nome: str
+    descricao: str
+    prazo_estimado: str
+
+
+class CatalogoDocumentosResponse(BaseModel):
+    documentos: list[ItemCatalogoDocumento]
+
+
+class SolicitacaoDocumentoCreate(BaseModel):
+    tipo_documento: str
+    observacao: str | None = Field(default=None, max_length=500)
+
+
+class SolicitacaoDocumentoResponse(BaseModel):
+    id: UUID
+    protocolo: UUID
+    usuario_id: UUID
+    aluno_id: UUID
+    tipo_documento: str
+    status: str
+    observacao: str | None
+    arquivo_nome: str | None = None
+    historico: list[dict] = Field(default_factory=list)
+    criado_em: datetime
+    atualizado_em: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class SolicitacoesDocumentoList(BaseModel):
+    solicitacoes: list[SolicitacaoDocumentoResponse]
+
+
+class EventoCalendarioCreate(BaseModel):
+    titulo: str = Field(min_length=1, max_length=200)
+    tipo: str = Field(min_length=1, max_length=60)
+    data_inicio: datetime
+    data_fim: datetime
+    periodo_letivo: str = Field(min_length=1, max_length=20)
+    descricao: str | None = Field(default=None, max_length=1000)
+    curso_id: UUID | None = None
+    publico: bool = True
+
+
+class EventoCalendarioUpdate(BaseModel):
+    titulo: str | None = Field(default=None, min_length=1, max_length=200)
+    tipo: str | None = Field(default=None, min_length=1, max_length=60)
+    data_inicio: datetime | None = None
+    data_fim: datetime | None = None
+    periodo_letivo: str | None = Field(default=None, min_length=1, max_length=20)
+    descricao: str | None = Field(default=None, max_length=1000)
+    curso_id: UUID | None = None
+    publico: bool | None = None
+
+
+class EventoCalendarioResponse(BaseModel):
+    id: UUID
+    titulo: str
+    tipo: str
+    data_inicio: datetime
+    data_fim: datetime
+    periodo_letivo: str
+    descricao: str | None
+    curso_id: UUID | None
+    publico: bool
+    criado_em: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class EventosCalendarioList(BaseModel):
+    eventos: list[EventoCalendarioResponse]
