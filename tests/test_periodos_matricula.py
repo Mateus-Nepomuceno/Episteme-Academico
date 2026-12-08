@@ -466,6 +466,32 @@ def test_listar_turmas_disponiveis_retorna_oferta_completa(
     ]
 
 
+def test_periodo_aberto_sem_turmas_ids_disponibiliza_ofertas_do_curso(
+    client, session, autenticar_periodo
+):
+    autenticar_periodo()
+    curso = criar_curso_teste(session)
+    criar_periodo_para_teste_listagem(session, curso.id, [])
+    oferta = turma_ofertada(uuid4())
+    resposta_aluno = mock_resposta_turma({
+        "id": str(uuid4()),
+        "curso_id": str(curso.id),
+    })
+    resposta_turmas = mock_resposta_turma({"turmas": [oferta]})
+
+    with patch(
+        "academico.turma_client._cliente_http.get",
+        side_effect=[resposta_aluno, resposta_turmas],
+    ):
+        resposta = client.get(
+            "/matricula/turmas-disponiveis",
+            params={"periodo_letivo": "2026.2"},
+        )
+
+    assert resposta.status_code == HTTPStatus.OK
+    assert [turma["id"] for turma in resposta.json()["turmas"]] == [oferta["id"]]
+
+
 def test_listar_turmas_encaminha_filtros_ao_servico_turma(
     client, session, autenticar_periodo
 ):
