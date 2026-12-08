@@ -6,8 +6,10 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from academico.routers import (
     alunos_me,
+    calendario,
     cursos,
     disciplinas,
+    documentos,
     matriculas,
     situacao,
 )
@@ -67,6 +69,8 @@ app.include_router(disciplinas.router)
 app.include_router(matriculas.router)
 app.include_router(situacao.router)
 app.include_router(alunos_me.router)
+app.include_router(calendario.router)
+app.include_router(documentos.router)
 app.include_router(periodos_matricula_router)
 
 

@@ -5,6 +5,12 @@ from sqlalchemy.orm import Session
 from academico.models import PeriodoMatricula
 
 
+def _utc_naive(dt: datetime) -> datetime:
+    if dt.tzinfo is not None:
+        return dt.astimezone(timezone.utc).replace(tzinfo=None)
+    return dt
+
+
 def calcular_status(
     periodo: PeriodoMatricula,
     agora: datetime | None = None,
@@ -14,13 +20,16 @@ def calcular_status(
 
     if agora is None:
         agora = datetime.now(timezone.utc).replace(tzinfo=None)
-    elif agora.tzinfo is not None:
-        agora = agora.astimezone(timezone.utc).replace(tzinfo=None)
+    else:
+        agora = _utc_naive(agora)
 
-    if agora >= periodo.data_final:
+    data_inicial = _utc_naive(periodo.data_inicial)
+    data_final = _utc_naive(periodo.data_final)
+
+    if agora >= data_final:
         return "encerrado"
 
-    if agora >= periodo.data_inicial:
+    if agora >= data_inicial:
         return "aberto"
 
     return "agendado"
